@@ -4,10 +4,7 @@
  */
 package com.mycompany.ada5_construccion;
 
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -16,73 +13,128 @@ import static org.junit.jupiter.api.Assertions.*;
  * @author pootb
  */
 public class GestorInventarioTest {
-    
-    public GestorInventarioTest() {
-    }
-    
-    @BeforeAll
-    public static void setUpClass() {
-    }
-    
-    @AfterAll
-    public static void tearDownClass() {
-    }
-    
+
+    private GestorInventario instance;
+
     @BeforeEach
     public void setUp() {
-    }
-    
-    @AfterEach
-    public void tearDown() {
+        instance = new GestorInventario();
     }
 
-    /**
-     * Test of calcularPrecioFinal method, of class GestorInventario.
-     */
     @Test
-    public void testCalcularPrecioFinal() {
-        System.out.println("calcularPrecioFinal");
-        double precioBase = 0.0;
-        double porcentajeDescuento = 0.0;
-        boolean esClienteFrecuente = false;
-        GestorInventario instance = new GestorInventario();
-        double expResult = 0.0;
-        double result = instance.calcularPrecioFinal(precioBase, porcentajeDescuento, esClienteFrecuente);
-        assertEquals(expResult, result, 0);
-        // TODO review the generated test code and remove the default call to fail.
-        fail("The test case is a prototype.");
+    public void testCalcularPrecioFinal_CasoNormal() {
+        // Arrange
+        double precioBase = 200.0;
+        double porcentajeDescuento = 10.0;
+
+        // Act
+        double resultadoRegular = instance.calcularPrecioFinal(precioBase, porcentajeDescuento, false);
+        double resultadoFrecuente = instance.calcularPrecioFinal(precioBase, porcentajeDescuento, true);
+
+        // Assert
+        assertEquals(180.0, resultadoRegular, 0.001);
+        assertEquals(171.0, resultadoFrecuente, 0.001);
     }
 
-    /**
-     * Test of hayStockSuficiente method, of class GestorInventario.
-     */
     @Test
-    public void testHayStockSuficiente() {
-        System.out.println("hayStockSuficiente");
-        int stockActual = 0;
-        int cantidadSolicitada = 0;
-        GestorInventario instance = new GestorInventario();
-        boolean expResult = false;
-        boolean result = instance.hayStockSuficiente(stockActual, cantidadSolicitada);
-        assertEquals(expResult, result);
-        // TODO review the generated test code and remove the default call to fail.
-        fail("The test case is a prototype.");
+    public void testCalcularPrecioFinal_LimitesDescuentoCeroYCien() {
+        // Arrange
+        double precioBase = 150.0;
+
+        // Act
+        double sinDescuento = instance.calcularPrecioFinal(precioBase, 0.0, false);
+        double descuentoTotal = instance.calcularPrecioFinal(precioBase, 100.0, true);
+
+        // Assert
+        assertEquals(150.0, sinDescuento, 0.001);
+        assertEquals(0.0, descuentoTotal, 0.001);
     }
 
-    /**
-     * Test of generarCodigoLote method, of class GestorInventario.
-     */
     @Test
-    public void testGenerarCodigoLote() {
-        System.out.println("generarCodigoLote");
-        String categoria = "";
-        int numero = 0;
-        GestorInventario instance = new GestorInventario();
-        String expResult = "";
+    public void testCalcularPrecioFinal_EntradasInvalidas() {
+        // Arrange
+        double precioNegativo = -50.0;
+        double descuentoNegativo = -10.0;
+        double descuentoMayorACien = 120.0;
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class, () ->
+                instance.calcularPrecioFinal(precioNegativo, 10.0, false));
+        assertThrows(IllegalArgumentException.class, () ->
+                instance.calcularPrecioFinal(100.0, descuentoNegativo, false));
+        assertThrows(IllegalArgumentException.class, () ->
+                instance.calcularPrecioFinal(100.0, descuentoMayorACien, true));
+    }
+
+    @Test
+    public void testHayStockSuficiente_StockDisponibleYExacto() {
+        // Arrange
+        int stockActual = 10;
+
+        // Act
+        boolean resultadoMayor = instance.hayStockSuficiente(stockActual, 4);
+        boolean resultadoExacto = instance.hayStockSuficiente(stockActual, 10);
+
+        // Assert
+        assertTrue(resultadoMayor);
+        assertTrue(resultadoExacto);
+    }
+
+    @Test
+    public void testHayStockSuficiente_StockInsuficienteOInvalido() {
+        // Arrange
+        int stockActual = 5;
+
+        // Act
+        boolean resultadoInsuficiente = instance.hayStockSuficiente(stockActual, 8);
+        boolean resultadoStockNegativo = instance.hayStockSuficiente(-1, 3);
+        boolean resultadoCantidadCero = instance.hayStockSuficiente(stockActual, 0);
+
+        // Assert
+        assertFalse(resultadoInsuficiente);
+        assertFalse(resultadoStockNegativo);
+        assertFalse(resultadoCantidadCero);
+    }
+
+    @Test
+    public void testGenerarCodigoLote_CasoNormal() {
+        // Arrange
+        String categoria = "  electronica ";
+        int numero = 25;
+
+        // Act
         String result = instance.generarCodigoLote(categoria, numero);
-        assertEquals(expResult, result);
-        // TODO review the generated test code and remove the default call to fail.
-        fail("The test case is a prototype.");
+
+        // Assert
+        assertEquals("ELECTRONICA-25", result);
     }
-    
+
+    @Test
+    public void testGenerarCodigoLote_CategoriaNulaOVacia() {
+        // Arrange
+        String categoriaVacia = "";
+        String categoriaBlanco = "   ";
+
+        // Act
+        String resultNulo = instance.generarCodigoLote(null, 10);
+        String resultVacio = instance.generarCodigoLote(categoriaVacia, 10);
+        String resultBlanco = instance.generarCodigoLote(categoriaBlanco, 10);
+
+        // Assert
+        assertNull(resultNulo);
+        assertNull(resultVacio);
+        assertNull(resultBlanco);
+    }
+
+    @Test
+    public void testGenerarCodigoLote_NumeroCeroONegativo() {
+        // Arrange
+        String categoria = "ROPA";
+
+        // Act & Assert
+        assertThrows(IllegalArgumentException.class, () ->
+                instance.generarCodigoLote(categoria, 0));
+        assertThrows(IllegalArgumentException.class, () ->
+                instance.generarCodigoLote(categoria, -5));
+    }
 }
